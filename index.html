@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>数独游戏</title>
+  <style>
+    :root {
+      --bg-primary: #1a1a2e;
+      --bg-secondary: #16213e;
+      --bg-cell: #0f3460;
+      --bg-cell-hover: #1a4a7a;
+      --bg-selected: #1a4a7a;
+      --bg-success: #1a5a4a;
+      --border-subtle: #1a3a6e;
+      --border-accent: #ffd700;
+      --text-primary: #ffffff;
+      --text-player: #00d9ff;
+      --text-accent: #ffd700;
+      --text-success: #4ecca3;
+      --text-error: #ff6b6b;
+      --shadow-glow: rgba(255, 215, 0, 0.3);
+      --grid-shadow: 0 0 30px var(--shadow-glow);
+      --cell-size: 50px;
+      --grid-size: 6;
+    }
+
+    body.theme-ink {
+      --bg-primary: #ffffff;
+      --bg-secondary: #f5f5f5;
+      --bg-cell: #ffffff;
+      --bg-cell-hover: #e8e8e8;
+      --bg-selected: #e0e0e0;
+      --bg-success: #d4d4d4;
+      --border-subtle: #333333;
+      --border-accent: #000000;
+      --text-primary: #000000;
+      --text-player: #000000;
+      --text-accent: #000000;
+      --text-success: #000000;
+      --text-error: #000000;
+      --shadow-glow: none;
+      --grid-shadow: 4px 4px 0 #000;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg-primary);
+      font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+      padding: 20px;
+      transition: background 0.3s;
+    }
+
+    h1 {
+      color: var(--text-accent);
+      font-size: 1.8rem;
+      margin-bottom: 15px;
+      text-shadow: 0 0 20px var(--shadow-glow);
+    }
+
+    body.theme-ink h1 {
+      text-shadow: none;
+    }
+
+    .header-controls {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 15px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .mode-btn, .theme-btn {
+      padding: 8px 16px;
+      border: 2px solid var(--border-accent);
+      background: transparent;
+      color: var(--text-accent);
+      font-family: inherit;
+      font-size: 0.85rem;
+      cursor: pointer;
+      border-radius: 4px;
+      transition: all 0.2s;
+    }
+
+    .mode-btn:hover, .theme-btn:hover {
+      background: var(--bg-cell);
+    }
+
+    .mode-btn.active {
+      background: var(--border-accent);
+      color: var(--bg-primary);
+    }
+
+    body.theme-ink .mode-btn,
+    body.theme-ink .theme-btn {
+      border-color: #000;
+      color: #000;
+      background: #fff;
+    }
+
+    body.theme-ink .mode-btn.active {
+      background: #000;
+      color: #fff;
+    }
+
+    .controls {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 15px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .difficulty-select {
+      display: flex;
+      gap: 5px;
+    }
+
+    .difficulty-btn {
+      padding: 8px 16px;
+      border: 2px solid var(--border-subtle);
+      background: transparent;
+      color: #888;
+      font-family: inherit;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      border-radius: 4px;
+    }
+
+    .difficulty-btn:hover {
+      border-color: var(--text-player);
+      color: var(--text-player);
+    }
+
+    .difficulty-btn.active {
+      background: var(--bg-cell);
+      border-color: var(--text-player);
+      color: var(--text-player);
+    }
+
+    body.theme-ink .difficulty-btn {
+      color: #333;
+    }
+
+    .action-btn {
+      padding: 8px 20px;
+      border: 2px solid var(--border-subtle);
+      background: transparent;
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      border-radius: 4px;
+    }
+
+    .action-btn:hover {
+      background: var(--bg-cell);
+      border-color: var(--text-player);
+    }
+
+    .action-btn.hint {
+      border-color: var(--text-accent);
+      color: var(--text-accent);
+    }
+
+    .action-btn.hint:hover {
+      background: var(--bg-cell);
+    }
+
+    .game-container {
+      position: relative;
+    }
+
+    .sudoku-grid {
+      display: grid;
+      grid-template-columns: repeat(var(--grid-size), var(--cell-size));
+      grid-template-rows: repeat(var(--grid-size), var(--cell-size));
+      border: 3px solid var(--border-accent);
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: var(--grid-shadow);
+      transition: all 0.3s;
+    }
+
+    .cell {
+      width: var(--cell-size);
+      height: var(--cell-size);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      font-weight: 700;
+      background: var(--bg-cell);
+      color: var(--text-primary);
+      cursor: pointer;
+      position: relative;
+      border: 1px solid var(--border-subtle);
+      transition: all 0.15s;
+    }
+
+    body.theme-ink .cell {
+      transition: none;
+    }
+
+    .cell:not(.fixed):hover {
+      background: var(--bg-cell-hover);
+    }
+
+    body.theme-ink .cell:not(.fixed):hover {
+      background: #d0d0d0;
+    }
+
+    .cell.selected {
+      background: var(--bg-selected);
+      box-shadow: inset 0 0 0 3px var(--border-accent);
+    }
+
+    .cell.fixed {
+      color: var(--text-primary);
+      cursor: default;
+    }
+
+    .cell.player-input {
+      color: var(--text-player);
+    }
+
+    body.theme-ink .cell.player-input {
+      color: #000;
+      font-weight: 900;
+    }
+
+    .cell.conflict {
+      color: var(--text-error);
+    }
+
+    body.theme-ink .cell.conflict {
+      color: #000;
+      background: #ccc;
+    }
+
+    .cell.hint-reveal {
+      color: var(--text-player);
+    }
+
+    .cell.success {
+      background: var(--bg-success);
+      color: var(--text-success);
+    }
+
+    body.theme-ink .cell.success {
+      background: #000;
+      color: #fff;
+    }
+
+    .message {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: var(--bg-primary);
+      color: var(--text-success);
+      padding: 30px 50px;
+      border-radius: 10px;
+      font-size: 1.5rem;
+      text-align: center;
+      border: 2px solid var(--text-success);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s;
+    }
+
+    body.theme-ink .message {
+      transition: none;
+    }
+
+    .message.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .timer {
+      color: #888;
+      font-size: 1rem;
+      margin-bottom: 15px;
+    }
+
+    body.theme-ink .timer {
+      color: #333;
+    }
+
+    .status {
+      color: #888;
+      font-size: 0.9rem;
+      margin-top: 15px;
+      min-height: 1.5em;
+    }
+
+    body.theme-ink .status {
+      color: #333;
+    }
+
+    .numpad {
+      display: none;
+      grid-template-columns: repeat(9, 45px);
+      gap: 6px;
+      margin-top: 20px;
+      justify-content: center;
+    }
+
+    .numpad.show {
+      display: grid;
+    }
+
+    .numpad-btn {
+      width: 45px;
+      height: 45px;
+      font-size: 1.3rem;
+      font-weight: 700;
+      font-family: inherit;
+      background: var(--bg-cell);
+      color: var(--text-player);
+      border: 2px solid var(--border-subtle);
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    body.theme-ink .numpad-btn {
+      background: #fff;
+      border-color: #000;
+      color: #000;
+      transition: none;
+    }
+
+    .numpad-btn:hover {
+      background: var(--bg-cell-hover);
+      border-color: var(--text-player);
+    }
+
+    body.theme-ink .numpad-btn:hover {
+      background: #e0e0e0;
+    }
+
+    .numpad-btn.clear {
+      color: var(--text-error);
+    }
+
+    body.theme-ink .numpad-btn.clear {
+      color: #000;
+    }
+
+    @media (max-width: 480px) {
+      :root {
+        --cell-size: 42px;
+      }
+      .cell {
+        font-size: 1.3rem;
+      }
+      .numpad {
+        grid-template-columns: repeat(9, 38px);
+      }
+      .numpad-btn {
+        width: 38px;
+        height: 38px;
+        font-size: 1.1rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <h1>数独游戏</h1>
+
+  <div class="header-controls">
+    <button class="mode-btn active" data-size="6">六宫格</button>
+    <button class="mode-btn" data-size="9">九宫格</button>
+    <button class="theme-btn" id="themeBtn">水墨屏</button>
+  </div>
+
+  <div class="controls">
+    <div class="difficulty-select">
+      <button class="difficulty-btn" data-holes="27">困难</button>
+      <button class="difficulty-btn active" data-holes="22">中等</button>
+      <button class="difficulty-btn" data-holes="17">简单</button>
+    </div>
+    <button class="action-btn hint" id="hintBtn">提示</button>
+    <button class="action-btn" id="resetBtn">重置</button>
+    <button class="action-btn" id="newGameBtn">新游戏</button>
+  </div>
+
+  <div class="timer" id="timer">用时: 00:00</div>
+
+  <div class="game-container">
+    <div class="sudoku-grid" id="grid"></div>
+    <div class="message" id="message">恭喜通关！</div>
+  </div>
+
+  <div class="status" id="status"></div>
+
+  <div class="numpad" id="numpad"></div>
+
+  <script>
+    const grid = document.getElementById('grid');
+    const message = document.getElementById('message');
+    const timerEl = document.getElementById('timer');
+    const statusEl = document.getElementById('status');
+    const numpadEl = document.getElementById('numpad');
+
+    let puzzle = [];
+    let solution = [];
+    let fixed = [];
+    let selectedCell = null;
+    let difficulty = 22;
+    let timerInterval = null;
+    let seconds = 0;
+    let gameWon = false;
+    let isEinkMode = false;
+    let gridSize = 6;
+    let boxHeight = 3;
+    let boxWidth = 2;
+
+    // Build numpad
+    function buildNumpad() {
+      numpadEl.innerHTML = '';
+      for (let i = 1; i <= gridSize; i++) {
+        const btn = document.createElement('button');
+        btn.className = 'numpad-btn';
+        btn.dataset.num = i;
+        btn.textContent = i;
+        btn.addEventListener('click', () => handleNumpad(i));
+        numpadEl.appendChild(btn);
+      }
+      const clearBtn = document.createElement('button');
+      clearBtn.className = 'numpad-btn clear';
+      clearBtn.dataset.num = 0;
+      clearBtn.textContent = '×';
+      clearBtn.addEventListener('click', () => handleNumpad(0));
+      numpadEl.appendChild(clearBtn);
+    }
+
+    // Theme toggle
+    document.getElementById('themeBtn').addEventListener('click', () => {
+      isEinkMode = !isEinkMode;
+      document.body.classList.toggle('theme-ink', isEinkMode);
+      document.getElementById('themeBtn').textContent = isEinkMode ? '彩色版' : '水墨屏';
+    });
+
+    // Mode toggle
+    document.querySelectorAll('.mode-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const newSize = parseInt(btn.dataset.size);
+        if (newSize === gridSize) return;
+        document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        gridSize = newSize;
+        boxHeight = gridSize === 9 ? 3 : 3;
+        boxWidth = gridSize === 9 ? 3 : 2;
+        newGame();
+      });
+    });
+
+    // Generate a valid Sudoku solution
+    function generateSolution() {
+      const size = gridSize;
+      const result = Array(size).fill(null).map(() => Array(size).fill(0));
+
+      function isValid(row, col, num) {
+        for (let i = 0; i < size; i++) {
+          if (result[row][i] === num) return false;
+          if (result[i][col] === num) return false;
+        }
+        const boxRow = Math.floor(row / boxHeight) * boxHeight;
+        const boxCol = Math.floor(col / boxWidth) * boxWidth;
+        for (let i = 0; i < boxHeight; i++) {
+          for (let j = 0; j < boxWidth; j++) {
+            if (result[boxRow + i][boxCol + j] === num) return false;
+          }
+        }
+        return true;
+      }
+
+      function solve(row, col) {
+        if (row === size) return true;
+        if (col === size) return solve(row + 1, 0);
+        if (result[row][col] !== 0) return solve(row, col + 1);
+
+        const nums = Array.from({length: size}, (_, i) => i + 1).sort(() => Math.random() - 0.5);
+        for (const num of nums) {
+          if (isValid(row, col, num)) {
+            result[row][col] = num;
+            if (solve(row, col + 1)) return true;
+            result[row][col] = 0;
+          }
+        }
+        return false;
+      }
+
+      solve(0, 0);
+      return result;
+    }
+
+    // Create puzzle by removing numbers from solution
+    function createPuzzle(sol, holes) {
+      const puz = sol.map(row => [...row]);
+      const fixedArr = Array(gridSize).fill(null).map(() => Array(gridSize).fill(true));
+
+      let removed = 0;
+      const cells = [];
+      for (let r = 0; r < gridSize; r++) {
+        for (let c = 0; c < gridSize; c++) {
+          cells.push([r, c]);
+        }
+      }
+      cells.sort(() => Math.random() - 0.5);
+
+      for (const [r, c] of cells) {
+        if (removed >= holes) break;
+        puz[r][c] = 0;
+        fixedArr[r][c] = false;
+        removed++;
+      }
+
+      return { puzzle: puz, fixed: fixedArr };
+    }
+
+    // Render the grid
+    function render() {
+      grid.innerHTML = '';
+      document.documentElement.style.setProperty('--grid-size', gridSize);
+
+      for (let r = 0; r < gridSize; r++) {
+        for (let c = 0; c < gridSize; c++) {
+          const cell = document.createElement('div');
+          cell.className = 'cell';
+          cell.dataset.row = r;
+          cell.dataset.col = c;
+
+          // Calculate borders for sub-grid separation
+          const isRightEdge = (c % boxWidth === boxWidth - 1);
+          const isBottomEdge = (r % boxHeight === boxHeight - 1);
+          const isFarRight = (c === gridSize - 1);
+          const isFarBottom = (r === gridSize - 1);
+
+          const borderColor = isEinkMode ? '#000' : '#1a3a6e';
+          const accentColor = isEinkMode ? '#000' : '#ffd700';
+
+          let borderRight = `1px solid ${borderColor}`;
+          let borderBottom = `1px solid ${borderColor}`;
+
+          if (isRightEdge && !isFarRight) {
+            borderRight = `2px solid ${accentColor}`;
+          }
+          if (isBottomEdge && !isFarBottom) {
+            borderBottom = `2px solid ${accentColor}`;
+          }
+
+          cell.style.borderRight = borderRight;
+          cell.style.borderBottom = borderBottom;
+
+          const value = puzzle[r][c];
+          if (value !== 0) {
+            cell.textContent = value;
+          }
+
+          if (fixed[r][c]) {
+            cell.classList.add('fixed');
+          } else if (value !== 0) {
+            cell.classList.add('player-input');
+          }
+
+          cell.addEventListener('click', () => selectCell(r, c));
+          grid.appendChild(cell);
+        }
+      }
+      checkConflicts();
+    }
+
+    // Select a cell
+    function selectCell(row, col) {
+      if (gameWon) return;
+
+      const cells = document.querySelectorAll('.cell');
+      cells.forEach(c => c.classList.remove('selected'));
+
+      if (fixed[row][col]) {
+        numpadEl.classList.remove('show');
+        return;
+      }
+
+      selectedCell = { row, col };
+      const index = row * gridSize + col;
+      cells[index].classList.add('selected');
+      numpadEl.classList.add('show');
+    }
+
+    // Handle keyboard input
+    function handleKeydown(e) {
+      if (gameWon || !selectedCell) return;
+
+      const { row, col } = selectedCell;
+
+      if (e.key >= '1' && e.key <= '9') {
+        const num = parseInt(e.key);
+        if (num <= gridSize) {
+          puzzle[row][col] = num;
+          updateCell(row, col);
+          checkConflicts();
+          checkWin();
+        }
+      } else if (e.key === 'Backspace' || e.key === 'Delete' || e.key === '0') {
+        puzzle[row][col] = 0;
+        updateCell(row, col);
+        checkConflicts();
+      }
+    }
+
+    // Handle numpad input
+    function handleNumpad(num) {
+      if (!selectedCell || gameWon) return;
+      const { row, col } = selectedCell;
+      puzzle[row][col] = num;
+      updateCell(row, col);
+      checkConflicts();
+      checkWin();
+    }
+
+    // Update single cell display
+    function updateCell(row, col) {
+      const index = row * gridSize + col;
+      const cell = grid.children[index];
+      const value = puzzle[row][col];
+
+      cell.textContent = value !== 0 ? value : '';
+      cell.classList.remove('player-input', 'hint-reveal');
+
+      if (!fixed[row][col]) {
+        if (value !== 0) {
+          cell.classList.add('player-input');
+        }
+      }
+    }
+
+    // Check for conflicts
+    function checkConflicts() {
+      const conflicts = Array(gridSize).fill(null).map(() => Array(gridSize).fill(false));
+
+      for (let r = 0; r < gridSize; r++) {
+        for (let c = 0; c < gridSize; c++) {
+          if (puzzle[r][c] === 0) continue;
+
+          for (let i = 0; i < gridSize; i++) {
+            if (i !== c && puzzle[r][i] === puzzle[r][c]) {
+              conflicts[r][c] = true;
+              conflicts[r][i] = true;
+            }
+            if (i !== r && puzzle[i][c] === puzzle[r][c]) {
+              conflicts[r][c] = true;
+              conflicts[i][c] = true;
+            }
+          }
+
+          const boxRow = Math.floor(r / boxHeight) * boxHeight;
+          const boxCol = Math.floor(c / boxWidth) * boxWidth;
+          for (let i = 0; i < boxHeight; i++) {
+            for (let j = 0; j < boxWidth; j++) {
+              const nr = boxRow + i;
+              const nc = boxCol + j;
+              if ((nr !== r || nc !== c) && puzzle[nr][nc] === puzzle[r][c]) {
+                conflicts[r][c] = true;
+                conflicts[nr][nc] = true;
+              }
+            }
+          }
+        }
+      }
+
+      const cells = grid.querySelectorAll('.cell');
+      cells.forEach((cell, idx) => {
+        const r = Math.floor(idx / gridSize);
+        const c = idx % gridSize;
+        cell.classList.remove('conflict');
+        if (conflicts[r][c]) {
+          cell.classList.add('conflict');
+        }
+      });
+
+      return conflicts;
+    }
+
+    // Check win condition
+    function checkWin() {
+      for (let r = 0; r < gridSize; r++) {
+        for (let c = 0; c < gridSize; c++) {
+          if (puzzle[r][c] === 0) return false;
+        }
+      }
+
+      const conflicts = checkConflicts();
+      for (let r = 0; r < gridSize; r++) {
+        for (let c = 0; c < gridSize; c++) {
+          if (conflicts[r][c]) return false;
+        }
+      }
+
+      gameWon = true;
+      showWin();
+      return true;
+    }
+
+    // Show win message
+    function showWin() {
+      const cells = grid.querySelectorAll('.cell');
+      cells.forEach((cell, i) => {
+        setTimeout(() => {
+          cell.classList.add('success');
+        }, i * 15);
+      });
+
+      message.classList.add('show');
+      clearInterval(timerInterval);
+    }
+
+    // Start new game
+    function newGame() {
+      gameWon = false;
+      seconds = 0;
+      selectedCell = null;
+      message.classList.remove('show');
+      numpadEl.classList.remove('show');
+
+      solution = generateSolution();
+      const { puzzle: puz, fixed: fix } = createPuzzle(solution, difficulty);
+      puzzle = puz;
+      fixed = fix;
+
+      buildNumpad();
+      render();
+      startTimer();
+      updateStatus();
+    }
+
+    // Reset current puzzle
+    function resetPuzzle() {
+      if (gameWon) return;
+
+      for (let r = 0; r < gridSize; r++) {
+        for (let c = 0; c < gridSize; c++) {
+          if (!fixed[r][c]) {
+            puzzle[r][c] = 0;
+          }
+        }
+      }
+      selectedCell = null;
+      render();
+      updateStatus();
+    }
+
+    // Show hint
+    function showHint() {
+      if (gameWon) return;
+
+      const emptyCells = [];
+      for (let r = 0; r < gridSize; r++) {
+        for (let c = 0; c < gridSize; c++) {
+          if (!fixed[r][c] && puzzle[r][c] === 0) {
+            emptyCells.push([r, c]);
+          }
+        }
+      }
+
+      if (emptyCells.length === 0) return;
+
+      const [r, c] = emptyCells[Math.floor(Math.random() * emptyCells.length)];
+      puzzle[r][c] = solution[r][c];
+
+      const index = r * gridSize + c;
+      const cell = grid.children[index];
+      cell.textContent = puzzle[r][c];
+      cell.classList.add('player-input', 'hint-reveal');
+      cell.classList.remove('conflict');
+
+      checkConflicts();
+      checkWin();
+      updateStatus();
+    }
+
+    // Timer
+    function startTimer() {
+      clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        seconds++;
+        const mins = Math.floor(seconds / 60).toString().padStart(2, '0');
+        const secs = (seconds % 60).toString().padStart(2, '0');
+        timerEl.textContent = `用时: ${mins}:${secs}`;
+      }, 1000);
+    }
+
+    // Update status
+    function updateStatus() {
+      let empty = 0;
+      for (let r = 0; r < gridSize; r++) {
+        for (let c = 0; c < gridSize; c++) {
+          if (!fixed[r][c] && puzzle[r][c] === 0) empty++;
+        }
+      }
+      statusEl.textContent = `剩余: ${empty} 个空格`;
+    }
+
+    // Event listeners
+    document.addEventListener('keydown', handleKeydown);
+
+    document.querySelectorAll('.difficulty-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.difficulty-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        difficulty = parseInt(btn.dataset.holes);
+        newGame();
+      });
+    });
+
+    document.getElementById('newGameBtn').addEventListener('click', newGame);
+    document.getElementById('resetBtn').addEventListener('click', resetPuzzle);
+    document.getElementById('hintBtn').addEventListener('click', showHint);
+
+    // Initialize
+    buildNumpad();
+    newGame();
+  </script>
+</body>
+</html>

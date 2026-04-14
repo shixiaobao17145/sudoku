@@ -1,0 +1,7 @@
+{
+  "name": "six-math",
+  "version": "1.0.0",
+  "scripts": {
+    "serve": "node server.js"
+  }
+}
